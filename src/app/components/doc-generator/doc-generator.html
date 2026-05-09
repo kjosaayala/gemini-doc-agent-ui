@@ -1,0 +1,103 @@
+<div class="container">
+  <mat-card class="input-card">
+    <mat-card-header>
+      <mat-card-title>Documentation Agent</mat-card-title>
+      <mat-card-subtitle>Generate API & Flow reference from a GitHub repo</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="generate()">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>GitHub repository URL</mat-label>
+          <input matInput formControlName="repoUrl" placeholder="https://github.com/owner/repo" />
+          @if (form.controls.repoUrl.hasError('required') && form.controls.repoUrl.touched) {
+            <mat-error>URL is required</mat-error>
+          }
+          @if (form.controls.repoUrl.hasError('pattern') && form.controls.repoUrl.touched) {
+            <mat-error>Must be a github.com URL</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Personal Access Token (PAT)</mat-label>
+          <input matInput type="password" formControlName="pat" autocomplete="off" />
+          <mat-icon matSuffix>lock</mat-icon>
+          @if (form.controls.pat.hasError('required') && form.controls.pat.touched) {
+            <mat-error>PAT is required</mat-error>
+          }
+          @if (form.controls.pat.hasError('minlength') && form.controls.pat.touched) {
+            <mat-error>PAT seems too short</mat-error>
+          }
+          <mat-hint>Never stored or logged. Sent only to GitHub.</mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Project type</mat-label>
+          <mat-select formControlName="projectType">
+            <mat-option value="backend">Backend (.NET)</mat-option>
+            <mat-option value="frontend">Frontend (Angular)</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <div class="actions">
+          <button
+            mat-flat-button
+            color="primary"
+            type="submit"
+            [disabled]="loading() || form.invalid"
+          >
+            @if (loading()) {
+              <mat-spinner diameter="20" />
+              <span>Generating…</span>
+            } @else {
+              <mat-icon>auto_awesome</mat-icon>
+              <span>Generate</span>
+            }
+          </button>
+
+          <button mat-stroked-button type="button" (click)="clearAll()" [disabled]="loading()">
+            <mat-icon>clear</mat-icon>
+            Clear all
+          </button>
+        </div>
+      </form>
+
+      @if (errorMessage()) {
+        <div class="error-box">
+          <mat-icon>error</mat-icon>
+          {{ errorMessage() }}
+        </div>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  @if (hasResult()) {
+    <mat-card class="result-card">
+      <mat-card-header>
+        <mat-card-title>Generated documentation</mat-card-title>
+        <mat-card-subtitle>{{ filesAnalyzed() }} files analyzed</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-actions>
+        <button mat-button (click)="togglePreview()">
+          <mat-icon>{{ showPreview() ? 'code' : 'visibility' }}</mat-icon>
+          {{ showPreview() ? 'View raw markdown' : 'View rendered' }}
+        </button>
+        <button mat-button (click)="copyMarkdown()">
+          <mat-icon>content_copy</mat-icon>
+          Copy markdown
+        </button>
+      </mat-card-actions>
+
+      <mat-divider />
+
+      <mat-card-content class="result-content">
+        @if (showPreview()) {
+          <markdown [data]="markdown()" />
+        } @else {
+          <pre class="raw-md">{{ markdown() }}</pre>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+</div>
